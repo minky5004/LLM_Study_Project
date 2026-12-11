@@ -4,6 +4,8 @@
 
 > 토크나이저부터 학습 루프까지 밑바닥 구현 · 한국어 대화 모델(파라미터 500만) 공부 기록
 
+**[인터랙티브 페이지](https://minky5004.github.io/LLM_Study_Project/llm-study/)** — 내 모델이 브라우저 안에서 직접 계산해 대답 · 눌러서 한 단계씩 · 첫 로딩 약 13MB
+
 GPT-2식 구조에서 출발 · 요즘 LLM 부품 넷(RMSNorm · RoPE · SwiGLU · SDPA) 교체 + weight tying(GPT-2 도 쓰는 방식) 추가 · 한 번에 하나씩 · 매번 시드 3개로 비교. [guppylm](https://github.com/arman-bd/guppylm) 참고
 
 ![단계별 검증 최저 손실](docs/images/journey.png)

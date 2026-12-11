@@ -4,7 +4,7 @@
 
 | 폴더 | 내용 | 상태 |
 |---|---|---|
-| [llm-study](llm-study) | 토크나이저부터 학습 루프까지 직접 구현 · 한국어 대화 모델(파라미터 500만) · 부품 교체 실험 | 완료 |
+| [llm-study](llm-study) | 토크나이저부터 학습 루프까지 직접 구현 · 한국어 대화 모델(파라미터 500만) · 부품 교체 실험 · [인터랙티브 페이지](https://minky5004.github.io/LLM_Study_Project/llm-study/) | 완료 |
 | [minimind](minimind) | [minimind](https://github.com/jingyaogong/minimind) 구조 공부 | 준비 중 |
 
 폴더마다 `pyproject.toml` · `uv.lock` 을 루트에서 같이 씀 · 실행은 각 폴더 README 참고
