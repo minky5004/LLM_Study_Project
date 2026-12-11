@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 LLM 다시 보기</title>
+<style>
+/* Notion 스타일 — VoltAgent/awesome-design-md 의 design-md/notion 색·모서리 값 */
+:root{--canvas:#fff;--surface:#f6f5f4;--line:#e5e3df;--line-strong:#c8c4be;--ink:#1a1a1a;--text:#37352f;--slate:#5d5b54;
+  --blue:#0075de;--blue-deep:#005bab;--sky:#dcecfa;--green:#1aae39;--green-deep:#146c27;--mint:#d9f3e1;--orange:#dd5b00;--orange-deep:#793400;--peach:#ffe8d4;--cream:#f8f5e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font-family:Inter,Pretendard,system-ui,"Malgun Gothic",sans-serif;display:flex;min-height:100vh;word-break:keep-all;line-height:1.55}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;background:var(--line)!important;color:var(--slate)!important;border-color:var(--line)!important}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav{width:232px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:16px 8px;position:sticky;top:0;height:100vh;overflow:auto}
+nav b{display:block;padding:4px 10px 12px;color:var(--ink);font-weight:600}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:15px}
+nav a:hover{background:#ecebe9}
+nav a.todo{color:#6f6d68}
+nav a[aria-current]{background:#e8e7e4;color:var(--ink);font-weight:600}
+main{flex:1;min-width:0;padding:48px 40px 96px;max-width:820px;margin:0 auto}
+h1{font-size:14px;font-weight:500;margin:0 0 16px;color:var(--slate)}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:32px;border-bottom:1px solid var(--line)}
+#tabs a{padding:8px 12px;color:var(--slate);text-decoration:none;font-size:15px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+#tabs a:hover{color:var(--ink)}
+#tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
+#head{margin:0 0 24px}
+#head h2{font-size:36px;font-weight:600;line-height:1.25;letter-spacing:-.5px;color:var(--ink);margin:0 0 12px}
+#head p{font-size:18px;line-height:1.65;color:var(--slate);margin:0}
+#play{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding-bottom:8px}
+#stage{min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:28px 18px 12px;text-align:center}
+#actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 16px}
+#actions button{background:var(--canvas);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px 20px;font-size:16px;font-weight:500}
+#actions button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+#actions button.main:hover{background:var(--blue-deep)}
+#caption{text-align:center;font-size:16px;color:var(--text);white-space:pre-line;min-height:56px;margin:12px 16px}
+h3{font-size:24px;font-weight:600;color:var(--ink);margin:56px 0 16px}
+.card{background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:24px;margin:12px 0;font-size:16px;line-height:1.75}
+.card h4{margin:0 0 10px;font-size:18px;font-weight:600;color:var(--ink)}
+.card p{margin:8px 0}
+.card ul,.card ol{margin:8px 0;padding-left:22px}
+.card code{background:var(--surface);border-radius:4px;padding:1px 5px;font-family:Consolas,monospace;font-size:.93em}
+.card pre{background:var(--surface);border-radius:8px;padding:12px 16px;font:14px/1.7 Consolas,"Malgun Gothic",monospace;overflow:auto}
+.card table{border-collapse:collapse;margin:10px 0;font-size:15px}
+.card td,.card th{border:1px solid var(--line);padding:7px 14px;text-align:left}
+.card th{background:var(--surface);font-weight:600}
+.byte{color:var(--blue-deep);font-weight:600}
+.tk{color:var(--green-deep);font-weight:600}
+.hl{color:var(--orange-deep);font-weight:600}
+.sum{background:var(--cream);border-radius:12px;padding:18px 24px;margin:24px 0;font-size:17px}
+details{margin:8px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+summary{cursor:pointer;padding:12px 16px;font-size:16px;font-weight:500;color:var(--blue-deep)}
+summary:hover{background:var(--surface)}
+.line{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:12px 16px;border-top:1px solid var(--line);font-size:15px}
+.line code{font:14px/1.7 Consolas,monospace;white-space:pre-wrap;color:var(--ink);background:var(--surface);border-radius:6px;padding:4px 8px;align-self:start}
+.file{padding:8px 16px;font-size:13px;color:var(--slate);background:var(--surface);border-top:1px solid var(--line)}
+.blocks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.b{min-width:52px;height:60px;padding:0 9px;border:1.5px solid var(--blue);border-radius:8px;background:var(--sky);color:var(--blue-deep);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;transition:transform .35s,border-color .2s,background .2s,box-shadow .2s;animation:in .35s both}
+.b.merged{border-color:var(--green);background:var(--mint);color:var(--green-deep);font-size:21px}
+.b.pick{border-color:var(--orange);background:var(--peach);color:var(--orange-deep);box-shadow:0 0 0 3px #dd5b0033}
+.b.left{transform:translateX(5px) scale(1.06)}
+.b.right{transform:translateX(-5px) scale(1.06)}
+.b.new{animation:pop .5s both}
+.chars{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.char{font-size:44px;font-weight:600;color:var(--ink);line-height:1.2;min-height:54px}
+.label{font-size:14px;color:var(--slate)}
+.num{font-size:40px;font-weight:600;color:var(--orange);font-variant-numeric:tabular-nums;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(20,16px);gap:4px}
+.grid i{height:16px;border-radius:4px;background:var(--line)}
+.grid i.on{background:var(--orange)}
+.words{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px}
+.words .blocks{gap:4px}
+.counts{display:grid;grid-template-columns:auto 150px auto;gap:8px 12px;align-items:center;font-size:16px;text-align:left}
+.counts i{height:12px;border-radius:6px;background:var(--line-strong)}
+.counts .top{color:var(--orange-deep);font-weight:600}
+.counts i.top{background:var(--orange)}
+#stage input:not([type=range]){width:min(100%,420px);font-size:18px;padding:10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--canvas);color:var(--ink);text-align:center}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:14px}
+.flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.stack{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(100%,440px)}
+.arrow{color:var(--slate);font-size:18px;line-height:1}
+.node{background:var(--canvas);border:1.5px solid var(--line-strong);border-radius:10px;padding:10px 16px;min-width:130px;text-align:center;font-weight:600;color:var(--ink);transition:background .25s,border-color .25s,opacity .25s}
+.node small{display:block;font-weight:400;color:var(--slate);font-size:13px}
+.stack .node{width:100%}
+.node.on{border-color:var(--blue);background:var(--sky)}
+.node.good{border-color:var(--green);background:var(--mint)}
+.node.warn{border-color:var(--orange);background:var(--peach)}
+.node.dim{opacity:.38}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid var(--line-strong);background:var(--canvas);color:var(--ink);border-radius:8px;padding:5px 10px;min-width:40px;font-weight:600;font-size:16px;line-height:1.4}
+.chip small{font-weight:400;font-size:12px;color:var(--slate)}
+button.chip:hover{border-color:var(--blue)}
+.chip.blue{border-color:var(--blue);background:var(--sky)}
+.chip.green{border-color:var(--green);background:var(--mint)}
+.chip.orange{border-color:var(--orange);background:var(--peach)}
+.chip.dim{opacity:.38}
+.bars{display:flex;flex-direction:column;gap:7px;width:min(100%,560px)}
+.bar{display:grid;grid-template-columns:160px 1fr 80px;gap:10px;align-items:center;font-size:15px;text-align:left}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line-strong);transition:width .5s}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar.blue i{background:var(--blue)}
+.bar.green i{background:var(--green)}
+.bar.hot i{background:var(--orange)}
+.bar.hot{color:var(--orange-deep);font-weight:600}
+.cells{display:grid;grid-template-columns:repeat(32,11px);gap:3px;justify-content:center}
+.cells i{height:11px;border-radius:2px;background:var(--line-strong);transition:background .2s,opacity .2s}
+.cells i.on{background:var(--blue)}
+.cells i.off{background:var(--line)}
+.cells i.hit{background:var(--orange)}
+.mono{font:15px/1.8 Consolas,"Malgun Gothic",monospace;white-space:pre-wrap;word-break:break-all;text-align:left;background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 16px;width:min(100%,560px)}
+.chat{display:flex;flex-direction:column;gap:8px;width:min(100%,480px)}
+.bubble{max-width:85%;padding:9px 15px;border-radius:14px;font-size:17px;text-align:left}
+.bubble.me{align-self:flex-end;background:var(--blue);color:#fff}
+.bubble.bot{align-self:flex-start;background:var(--canvas);border:1px solid var(--line)}
+.trace{display:flex;flex-direction:column;gap:16px;width:100%;align-items:center}
+.step{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;animation:in .35s both}
+.step>b{font-size:14px;color:var(--slate)}
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.map a{display:flex;flex-direction:column;text-align:left;text-decoration:none;color:var(--text);background:var(--canvas);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:10px 14px}
+.map a:hover{box-shadow:0 2px 10px #0000001a}
+.map a small{color:var(--slate);font-size:12px}
+.map a b{color:var(--ink)}
+.map a span{font-size:14px;color:var(--slate)}
+.map a.green{border-top-color:var(--green)}
+.map a.orange{border-top-color:var(--orange)}
+.sliders{display:flex;flex-direction:column;gap:10px}
+.sliders label{display:grid;grid-template-columns:210px 220px 56px;gap:10px;align-items:center;text-align:left;font-size:15px}
+input[type=range]{accent-color:var(--blue);width:100%}
+select{font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--canvas);color:var(--ink)}
+.chart{width:min(100%,600px)}
+.chart svg text{fill:var(--slate);font-size:11px}
+.mx{border-collapse:collapse;font-size:15px;background:var(--canvas)}
+.mx td,.mx th{border:1px solid var(--line);padding:6px 10px;min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+.mx th{background:var(--surface);font-weight:600}
+.mx td.on{background:var(--sky);font-weight:600}
+.mx td.off{color:var(--slate);background:var(--line)}
+.strip{display:grid;grid-template-columns:repeat(32,13px);gap:2px;justify-content:center}
+.strip i{height:13px;border-radius:2px}
+.err{color:#b3261e;font-weight:600}
+.big{font-size:38px;font-weight:600;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.card a{color:var(--blue-deep)}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:720px){.map{grid-template-columns:repeat(2,1fr)}.sliders label{grid-template-columns:1fr}.cells,.strip{grid-template-columns:repeat(16,13px)}.bar{grid-template-columns:100px 1fr 64px}body{display:block}nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;border-right:0}nav b{width:100%}main{padding:20px 16px}#head h2{font-size:28px}.line{grid-template-columns:1fr;gap:6px}.grid{grid-template-columns:repeat(10,16px)}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="챕터"></nav>
+<main>
+  <h1 id="title"></h1>
+  <div id="tabs"></div>
+  <div id="head"></div>
+  <div id="play">
+    <div id="stage"></div>
+    <div id="actions"></div>
+    <div id="caption" aria-live="polite"></div>
+  </div>
+  <div id="detail"></div>
+</main>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+const D = window.DATA, E = Engine;
+const $ = (s) => document.querySelector(s);
+const stage = $("#stage");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const say = (t) => ($("#caption").textContent = t);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let visit = 0; // 섹션을 옮기면 올라간다 — 돌고 있던 애니메이션이 새 화면을 건드리지 않게
+
+function button(label, fn, main = false) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  if (main) b.className = "main";
+  b.onclick = fn;
+  $("#actions").append(b);
+  return b;
+}
+
+// ---- 여러 챕터가 같이 쓰는 부품 ----
+const C = D.config;
+const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
+const pct = (p) => (p * 100).toFixed(1) + "%";
+const chip = (label, small = "", cls = "") => `<span class="chip ${cls}">${esc(label)}${small === "" ? "" : `<small>${esc(small)}</small>`}</span>`;
+const node = (title, small = "", cls = "") => `<div class="node ${cls}">${title}${small ? `<small>${small}</small>` : ""}</div>`;
+const bar = (label, ratio, value, cls = "") => `<div class="bar ${cls}"><span>${esc(label)}</span><span><i style="width:${Math.max(0, Math.min(1, ratio)) * 100}%"></i></span><span>${esc(value)}</span></div>`;
+const cells = (n, cls = () => "") => `<div class="cells">${Array.from({ length: n }, (_, i) => `<i class="${cls(i)}"></i>`).join("")}</div>`;
+const enter = (input, fn) => (input.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) fn(); });
+
+// 선 그래프. series = [{name, color, points: [[걸음, 손실], ...]}] — 축은 전체 기준, 선은 upto 까지
+function chart(series, upto = Infinity) {
+  const w = 600, h = 240, l = 36, r = 14, t = 12, b = 28;
+  const all = series.flatMap((s) => s.points);
+  const xs = Math.max(...all.map((d) => d[0])), lo = Math.min(...all.map((d) => d[1])), hi = Math.max(...all.map((d) => d[1]));
+  const X = (x) => l + (x / xs) * (w - l - r), Y = (y) => t + (1 - (y - lo) / (hi - lo)) * (h - t - b);
+  const lines = series.map((s) => `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${s.points.filter((d) => d[0] <= upto).map((d) => X(d[0]) + "," + Y(d[1])).join(" ")}"/>`).join("");
+  const ylab = [lo, (lo + hi) / 2, hi].map((v) => `<text x="2" y="${Y(v) + 4}">${v.toFixed(1)}</text>`).join("");
+  const xlab = [0, xs / 2, xs].map((v) => `<text x="${Math.min(w - 34, X(v) - 8)}" y="${h - 8}">${fmt(v)}</text>`).join("");
+  const legend = series.map((s) => `<span style="color:${s.color};font-weight:600">● ${s.name}</span>`).join(" &nbsp; ");
+  return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="손실 그래프">${ylab}${xlab}${lines}</svg><div class="label">${legend}<br>가로: 학습 걸음 · 세로: 손실 (낮을수록 좋음)</div></div>`;
+}
+
+// ---- 브라우저에서 내 모델 돌리기 ----
+const think = () => sleep(40); // 계산이 화면을 잠깐 멈추기 전에 '계산 중' 글자가 그려질 틈
+const promptOf = (q) => `사용자: ${q}\n봇:`;
+// 글을 모델에 넣고 마지막 자리의 점수까지 얻는다
+function run(text) {
+  const ids = E.encode(text).slice(0, C.block_size), s = E.session();
+  let logits;
+  for (const id of ids) logits = s.push(id);
+  return { ids, logits, s };
+}
+// r 뒤에 토큰을 하나씩 뽑아 붙인다. 줄바꿈이 뽑히면 끝
+function finish(r, logits, temperature, out = []) {
+  const stop = E.encode("\n")[0];
+  while (out.length < 60 && r.s.length < C.block_size) {
+    const id = E.sample(E.softmax(logits, temperature));
+    if (id === stop) break;
+    out.push(id);
+    logits = r.s.push(id);
+  }
+  return E.decode(out).trim();
+}
+function answer(q, temperature) {
+  const r = run(promptOf(q));
+  return finish(r, r.logits, temperature) || "(빈 대답)";
+}
+// 확률 높은 순 막대. picked 는 주황
+function probBars(probs, picked = -1, n = 6) {
+  const top = E.topk(probs, n);
+  if (picked >= 0 && !top.some((t) => t.id === picked)) top.push({ id: picked, p: probs[picked] });
+  return `<div class="bars">${top.map((t) => bar(E.piece(t.id), t.p / top[0].p, pct(t.p), t.id === picked ? "hot" : "blue")).join("")}</div>`;
+}
+
+// ---- BPE 그림 부품 ----
+const strict = new TextDecoder("utf-8", { fatal: true });
+// 바이트 묶음이 온전한 글자면 글자로, 아니면 번호로
+function name(id) {
+  try { return strict.decode(new Uint8Array(E.bytes[id])).replace(/ /g, "␣").replace(/\n/g, "↵"); }
+  catch { return String(id); }
+}
+const block = (id, extra = "") => `<div class="b ${id >= 256 ? "merged" : ""} ${extra}" data-id="${id}">${esc(name(id))}</div>`;
+
+// 글에 내 합치기 표를 순서대로 대 보며, 실제로 합쳐지는 것만 모은다
+function trace(text) {
+  let chunks = E.split(text).map((c) => Array.from(new TextEncoder().encode(c)));
+  const start = chunks.flat(), steps = [];
+  D.merges.forEach(([a, b], i) => {
+    if (!chunks.some((c) => c.some((x, j) => x === a && c[j + 1] === b))) return;
+    chunks = chunks.map((c) => E.merge(c, a, b, 256 + i));
+    steps.push({ a, b, id: 256 + i });
+  });
+  return { start, steps };
+}
+
+async function mergeOnce(box, { a, b, id }) {
+  const my = visit, items = [...box.children], found = [];
+  for (let i = 0; i < items.length - 1; i++)
+    if (+items[i].dataset.id === a && +items[i + 1].dataset.id === b) { found.push([items[i], items[i + 1]]); i++; }
+  found.forEach(([x, y]) => { x.classList.add("pick"); y.classList.add("pick"); });
+  say(`${name(a)}  +  ${name(b)}  →  ${name(id)}\n합치기 표의 ${id - 255}번째 줄`);
+  await sleep(700);
+  found.forEach(([x, y]) => { x.classList.add("left"); y.classList.add("right"); });
+  await sleep(350);
+  if (my !== visit) return;
+  found.forEach(([x, y]) => { x.outerHTML = block(id, "new"); y.remove(); });
+}
+
+// 블록 줄 하나와 [합치기] [끝까지] 버튼. 시작 화면과 직접 해보기가 같이 쓴다
+function merger(text, done) {
+  const { start, steps } = trace(text);
+  const count = $("#count"), box = $("#box");
+  box.innerHTML = start.map((i) => block(i)).join("");
+  count.textContent = start.length + "칸";
+  $("#actions").querySelectorAll(".m").forEach((b) => b.remove());
+  let n = 0, busy = false;
+  const one = async () => {
+    const my = visit;
+    await mergeOnce(box, steps[n++]);
+    if (my !== visit) return;
+    count.textContent = box.children.length + "칸";
+  };
+  const act = async (all) => {
+    if (busy || n >= steps.length) return;
+    busy = true; b1.disabled = b2.disabled = true;
+    const my = visit;
+    do await one(); while (all && n < steps.length && my === visit && box.isConnected);
+    if (my !== visit || !box.isConnected) return;
+    busy = false;
+    if (n >= steps.length) say(done(start.length, box.children.length));
+    else b1.disabled = b2.disabled = false;
+  };
+  const b1 = button("합치기", () => act(false), true);
+  const b2 = button("끝까지 합치기", () => act(true));
+  b1.className = "main m"; b2.className = "m";
+  if (!steps.length) { b1.disabled = b2.disabled = true; say("합칠 짝이 하나도 없습니다.\n그래도 에러는 안 납니다. 이 바이트들이 그대로 토큰이 됩니다."); }
+  else say("'합치기'를 한 번씩 눌러 보세요.");
+}
+
+// ---- BPE 챕터의 섹션들 ----
+const bpe = [
+{ name: "왜 필요해?",
+  show() {
+    stage.innerHTML = `<div class="char">사용자</div><div class="num" id="num">? 번</div><div class="grid">${"<i></i>".repeat(100)}</div><div class="label">내 학습 데이터에서 '사용자'가 나온 횟수 (모든 대화가 '사용자:'로 시작)</div>`;
+    say("'세어 보기'를 눌러 보세요.");
+    const b = button("세어 보기", async () => {
+      b.disabled = true;
+      const my = visit, cells = stage.querySelectorAll(".grid i");
+      for (let i = 1; i <= 100; i++) {
+        await sleep(20);
+        if (my !== visit) return;
+        cells[i - 1].classList.add("on");
+        $("#num").textContent = Math.round((10637 * i) / 100).toLocaleString("ko-KR") + "번";
+      }
+      say("글자마다 번호 하나면, 10,637번 × 3글자 = 31,911개를 읽어야 합니다.\n'사용자'를 번호 하나로 합치면 10,637개면 끝납니다.\n이렇게 자주 붙는 것을 합치는 방법이 BPE입니다.");
+    }, true);
+  },
+},
+
+{ name: "바이트로 쪼개기",
+  show() {
+    stage.innerHTML = `<input id="text" value="사용자" maxlength="8" aria-label="쪼갤 글자"><div class="chars" id="chars"></div>`;
+    say("글자를 바꿔 쓰고 '쪼개기'를 눌러 보세요.");
+    const split = async () => {
+      const text = $("#text").value, my = ++visit, box = $("#chars");
+      box.innerHTML = "";
+      if (!text) return say("먼저 글자를 써 주세요.");
+      for (const c of text) {
+        box.insertAdjacentHTML("beforeend", `<div class="col"><div class="char">${c === " " ? "␣" : esc(c)}</div><div class="label">↓</div><div class="blocks"></div></div>`);
+        const target = box.lastElementChild.lastElementChild;
+        for (const id of new TextEncoder().encode(c)) {
+          await sleep(180);
+          if (my !== visit) return;
+          target.insertAdjacentHTML("beforeend", block(id));
+        }
+      }
+      say("한글은 한 글자가 숫자 3개, 영어는 1개입니다.\na 나 😀 도 넣어 보세요.");
+    };
+    button("쪼개기", split, true);
+    $("#text").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) split(); };
+  },
+},
+
+{ name: "세어서 고르기",
+  show() {
+    let words = "사랑해 사랑해 사랑해 사랑 사랑 사람 사람".split(" ").map((w) => [...w]);
+    let best = null;
+    stage.innerHTML = `<div class="words" id="words"></div><div class="counts" id="counts"></div>`;
+    const draw = () => ($("#words").innerHTML = words.map((w) => `<div class="blocks">${w.map((t, i) => {
+      const hit = best && ((t === best[0] && w[i + 1] === best[1]) || (t === best[1] && w[i - 1] === best[0]));
+      return `<div class="b ${t.length > 1 ? "merged" : ""} ${hit ? "pick" : ""}">${t}</div>`;
+    }).join("")}</div>`).join(""));
+    const count = () => {
+      const n = new Map();
+      words.forEach((w) => w.slice(1).forEach((t, i) => n.set(w[i] + " " + t, (n.get(w[i] + " " + t) || 0) + 1)));
+      return [...n].sort((x, y) => y[1] - x[1]);
+    };
+    const b = button("짝 세기", () => {
+      if (best) {
+        const [x, y] = best;
+        words = words.map((w) => {
+          const out = [];
+          for (let i = 0; i < w.length; i++) {
+            if (w[i] === x && w[i + 1] === y) { out.push(x + y); i++; } else out.push(w[i]);
+          }
+          return out;
+        });
+        best = null;
+        draw();
+        $("#counts").innerHTML = "";
+        b.textContent = "짝 세기";
+        say(`'${x}' + '${y}' → '${x + y}' 한 칸이 됐습니다.\n줄이 바뀌었으니 처음부터 다시 셉니다.`);
+        return;
+      }
+      const list = count();
+      if (!list.length || list[0][1] < 2) {
+        b.disabled = true;
+        say("두 번 이상 나오는 짝이 없습니다. 끝!\n이 작은 예시에서 만든 합치기 표는 3줄입니다. 내 모델은 768줄입니다.");
+        return;
+      }
+      best = list[0][0].split(" ");
+      draw();
+      $("#counts").innerHTML = list.map(([k, v], i) => `<span class="${i ? "" : "top"}">${k.replace(" ", " + ")}</span><span><i class="${i ? "" : "top"}" style="display:block;width:${(v / list[0][1]) * 100}%"></i></span><span class="${i ? "" : "top"}">${v}번${i ? "" : " ← 1등"}</span>`).join("");
+      b.textContent = "1등 합치기";
+      say(`가장 많이 붙어 있는 짝은 '${best[0]} + ${best[1]}' 입니다.`);
+    }, true);
+    button("처음부터", () => go(location.hash));
+    draw();
+    say("'짝 세기'를 눌러 보세요.");
+  },
+},
+
+{ name: "합치기",
+  show() {
+    stage.innerHTML = `<div class="char">사용자</div><div class="num" id="count"></div><div class="blocks" id="box"></div><div class="label">파랑 = 바이트 · 주황 = 지금 합치는 짝 · 초록 = 합쳐진 조각</div>`;
+    say("'합치기'를 한 번씩 눌러 보세요.");
+    const start = () => merger("사용자", (a, b) => `숫자 ${a}개가 ${b}개가 됐습니다.\n이 조각 하나를 '토큰'이라고 부르고, 270번이 '사용자'입니다.`);
+    start();
+    button("처음부터", () => go(location.hash));
+  },
+},
+
+{ name: "직접 해보기",
+  show() {
+    stage.innerHTML = `<input id="text" value="오늘 너무 배고파" maxlength="30" aria-label="합쳐 볼 문장"><div class="num" id="count"></div><div class="blocks" id="box"></div>`;
+    say("문장을 쓰고 '숫자로 쪼개기'를 누르세요.");
+    const split = () => {
+      if (!$("#text").value) return say("먼저 문장을 써 주세요.");
+      visit++;
+      merger($("#text").value, (a, b) => `숫자 ${a}개 → 토큰 ${b}개\n숫자로 남은 칸은 글자 하나를 다 못 만든 조각입니다.`);
+    };
+    button("숫자로 쪼개기", split);
+    $("#text").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) split(); };
+  },
+},
+];
+
+// ---- 섹션별 설명 글. 순서는 위 bpe 배열과 같다 ----
+const B = (t) => `<span class="byte">${t}</span>`, T = (t) => `<span class="tk">${t}</span>`, H = (t) => `<span class="hl">${t}</span>`;
+const docs = [
+{ head: "자주 쓰는 말은 한 덩어리로 만들자",
+  sub: "모델은 글자를 읽지 못하고 숫자만 읽습니다. 그러면 글을 어떤 숫자로 바꿔 줄지 먼저 정해야 합니다. 이 일을 하는 것이 토크나이저(tokenizer, 글 ↔ 숫자 번역기)입니다.",
+  items: [
+    ["① 문제 — 처음 방식은 두 가지가 아쉬웠다", `<p>8단계까지는 <b>글자 하나 = 숫자 하나</b>였습니다. 내 데이터에 나온 글자 1,244종에 번호를 붙였어요.</p>
+      <ul><li><b>모르는 글자는 거부합니다.</b> 목록에 없는 <code>hello</code> 나 😀 를 넣으면 에러가 났습니다.</li>
+      <li><b>낭비가 큽니다.</b> '사용자'처럼 늘 붙어 다니는 말도 매번 따로따로 읽습니다.</li></ul>`],
+    ["② 그래서 — BPE", `<p>BPE(Byte Pair Encoding)는 이름 그대로 <b>${B("바이트")} 두 개(pair)를 묶는 방법</b>입니다.</p>
+      <ol><li>모든 글을 아주 작은 단위(${B("바이트")}, 0~255번)로 쪼갠다</li>
+      <li>데이터에서 <b>가장 자주 붙어 나오는 두 개</b>를 찾는다</li>
+      <li>그 둘을 ${T("새 번호 하나")}로 합친다</li>
+      <li>2~3번을 되풀이한다 (나는 768번)</li></ol>
+      <p>처음 보는 글자도 바이트로는 항상 적을 수 있으니 거부할 일이 없고, 자주 쓰는 말은 점점 한 덩어리가 됩니다.</p>`],
+    ["왜 하필 '사용자'가 10,637번이야?", `<p>내 학습 데이터는 대화 모음이고, <b>모든 대화가 똑같은 모양</b>이기 때문입니다.</p>
+      <pre>사용자: 나 좋아해주는 사람 있겠지?
+봇: (답)</pre>
+      <p>대화가 10,637개라서 '사용자'도 정확히 10,637번 나옵니다. 사람들이 그 말을 자주 해서가 아니라, 데이터의 틀에 들어 있는 말입니다. 모델 입장에서는 매번 똑같이 나오는 이 부분을 숫자 하나로 읽는 게 이득입니다.</p>`],
+    ["비유로 보면", `<p>메신저의 자주 쓰는 말 저장과 비슷합니다. "안녕하세요" 다섯 글자를 매번 치는 대신 버튼 하나에 넣어 두는 것이죠. 대신 드문 말은 여전히 한 자씩 칩니다.</p>`],
+  ],
+  sum: "BPE = 자주 붙어 다니는 조각을 합쳐서, 모델이 읽을 숫자를 줄이는 방법", code: [] },
+
+{ head: "컴퓨터에게 글자는 원래 숫자다",
+  sub: "우리 눈에 '사'는 글자 하나지만, 컴퓨터 안에는 236, 130, 172 라는 숫자 세 개로 저장돼 있습니다. 이 숫자 하나하나를 바이트라고 부릅니다.",
+  items: [
+    ["바이트가 뭐야?", `<p>${B("바이트")}(byte)는 컴퓨터가 정보를 저장하는 기본 칸입니다. 한 칸에는 <b>0부터 255까지</b>, 딱 256가지 숫자만 들어갑니다.</p>
+      <p>세상의 글자는 256개보다 훨씬 많아서, 글자 하나에 칸을 여러 개 씁니다. 어떤 글자에 어떤 숫자를 쓸지 정한 규칙이 <b>UTF-8</b>입니다.</p>
+      <table><tr><th>글자</th><th>칸 수</th><th>저장되는 숫자</th></tr>
+      <tr><td>a</td><td>1</td><td>97</td></tr><tr><td>사</td><td>3</td><td>236 130 172</td></tr><tr><td>😀</td><td>4</td><td>240 159 152 128</td></tr></table>`],
+    ["왜 글자가 아니라 바이트부터 시작해?", `<p>바이트는 <b>256가지가 전부</b>이기 때문입니다. 256개에만 번호를 미리 줘 두면 한글, 영어, 이모지, 처음 보는 한자까지 <b>무엇이든 표현할 수 있습니다.</b></p>
+      <p>글자 단위였다면 학습 때 못 본 글자는 번호가 없어서 처리할 수 없습니다.</p>`],
+    ["문제도 하나 생긴다", `<p>한글이 3칸씩 되니 글이 길어집니다. 내 학습 글 413,139자가 바이트로는 <b>947,863개</b>로, 두 배 넘게 늘었습니다. 그래서 다음 단계인 ${H("합치기")}가 필요합니다.</p>`],
+  ],
+  sum: "모든 글은 0~255 숫자의 나열이다. 그래서 바이트에서 출발하면 모르는 글자가 없다",
+  code: [["코드 보기 — 글을 바이트로", "llm-study/llm/bpe.py · to_bytes", [
+    ["def to_bytes(s):", "글 s 를 받는 함수입니다"],
+    ['    b = s.encode("utf-8")', "파이썬의 encode 는 글을 UTF-8 규칙에 따라 바이트로 바꿉니다"],
+    ["    return list(b)", "숫자 리스트로 돌려줍니다. to_bytes('사') → [236, 130, 172]"],
+  ]]] },
+
+{ head: "무엇을 합칠지는 세어 보면 안다",
+  sub: "BPE 는 어떤 말이 중요한지 모릅니다. 그냥 옆에 붙어 있는 두 칸을 전부 세어서, 가장 많이 나온 짝을 합칩니다. 아래 작은 글로 직접 해 보세요. (보기 쉽게 바이트 대신 글자를 한 칸으로 두었습니다.)",
+  items: [
+    ["합치기 표는 어떻게 만들어졌나", `<p>학습 글 전체를 바이트로 쪼갠 다음, 아래를 768번 되풀이했습니다.</p>
+      <ol><li><b>세기</b> — 옆에 붙은 두 숫자의 짝이 각각 몇 번 나오는지 전부 센다</li>
+      <li><b>고르기</b> — 가장 많이 나온 짝 하나를 고른다</li>
+      <li><b>합치기</b> — 글 전체에서 그 짝을 새 번호(256, 257, 258 …)로 바꾸고, 표에 한 줄 적는다</li></ol>`],
+    ["작은 예시로", `<pre>처음      1 2 3 1 2 4 1 2
+세기      (1,2)가 3번  ← 1등
+합치기    1 2 를 새 번호 9 로
+
+결과      9 3 9 4 9        8칸 → 5칸</pre>
+      <p>그다음에는 짧아진 줄에서 다시 처음부터 셉니다. 그래서 <b>새로 만든 번호끼리 또 합쳐질 수 있고</b>, 조각이 바이트 → 글자 → 낱말로 점점 커집니다.</p>`],
+  ],
+  sum: "세고 → 1등 짝을 합치고 → 다시 센다. 이것을 되풀이한 기록이 '합치기 표'다",
+  code: [
+    ["코드 보기 — 짝 세기", "llm-study/llm/bpe.py · get_stats", [
+      ["def get_stats(ids):", "숫자 리스트 ids 를 받아 짝마다 횟수를 셉니다"],
+      ["    counts = {}", "{짝: 횟수} 를 적을 빈 사전을 만듭니다"],
+      ["    for pair in zip(ids, ids[1:]):", "ids[1:] 은 한 칸 밀린 리스트입니다. 둘을 zip 으로 묶으면 (0번,1번), (1번,2번) … 처럼 옆끼리 짝이 됩니다"],
+      ["        if WALL in pair:\n            continue", "칸막이(-1)가 낀 짝은 세지 않고 다음으로 넘어갑니다"],
+      ["        counts[pair] = counts.get(pair, 0) + 1", "지금까지의 횟수를 꺼내(처음이면 0) 1을 더해 다시 적습니다"],
+      ["    return counts", "이 사전에서 횟수가 가장 큰 짝이 다음에 합칠 짝입니다"],
+    ]],
+  ] },
+
+{ head: "자주 붙어 있는 두 칸을 하나로",
+  sub: "'사용자'의 바이트 9개를 합쳐 봅니다. 누를 때마다 한 쌍이 새 번호 하나로 바뀝니다. 어떤 쌍을 먼저 합칠지는 앞의 '세어서 고르기'를 학습 데이터 전체에 768번 해서 만든 '합치기 표'를 따릅니다.",
+  items: [
+    ["번호는 어디까지?", `<p>바이트 256개(0~255) + 합치기 768번 = <b>번호 1,024개</b>입니다. 이 번호 하나하나를 ${T("토큰")}(token)이라고 부릅니다. 모델은 토큰 단위로 읽고 씁니다.</p>
+      <p>2,048개, 4,096개도 재 봤는데, 내 데이터는 작아서 번호를 늘리면 거의 안 쓰이는 번호가 많아졌습니다. 10번 미만 나오는 번호가 1,024일 때 180개, 2,048일 때 270개, 4,096일 때 669개였습니다.</p>`],
+    ["낱말 경계는 넘지 않는다", `<p>글을 먼저 낱말 단위로 자르고 사이에 칸막이(-1)를 둡니다. 안 그러면 한 낱말의 끝과 다음 낱말의 시작, 심지어 줄바꿈까지 한 덩어리가 됩니다. 줄바꿈이 따로 안 나오면 모델이 <b>답을 어디서 끝낼지</b> 알 수 없었습니다.</p>`],
+  ],
+  sum: "표에 적힌 순서대로 합치면, 바이트 9개였던 '사용자'가 토큰 1개가 된다",
+  code: [
+    ["코드 보기 — 합치기", "llm-study/llm/bpe.py · merge", [
+      ["def merge(ids, pair, idx):", "ids 안의 pair 를 새 번호 idx 로 바꿉니다"],
+      ["    out = []\n    i = 0", "결과를 담을 빈 리스트와, 지금 보는 위치 i 를 준비합니다"],
+      ["    while i < len(ids):", "리스트 끝까지 갑니다. 한 번에 두 칸을 건너뛸 때가 있어서 for 대신 while 을 씁니다"],
+      ["        if i < len(ids) - 1 and ids[i] == pair[0] and ids[i + 1] == pair[1]:", "다음 칸이 있고, 지금 칸과 다음 칸이 찾던 짝이면"],
+      ["            out.append(idx)\n            i += 2", "새 번호 하나만 담고 두 칸을 건너뜁니다"],
+      ["        else:\n            out.append(ids[i])\n            i += 1", "아니면 지금 칸을 그대로 담고 한 칸 갑니다"],
+      ["    return out", "짧아진 리스트를 돌려줍니다"],
+    ]],
+  ] },
+
+{ head: "내 문장은 토큰 몇 개가 될까",
+  sub: "학습이 끝난 합치기 표를 새 문장에 적용합니다. 이제는 세지 않습니다. 표의 첫 줄부터 차례로, 맞는 짝이 있으면 합치기만 합니다.",
+  items: [
+    ["이렇게 넣어 보세요", `<table><tr><th>넣을 말</th><th>눈여겨볼 것</th></tr>
+      <tr><td>사용자</td><td>학습 데이터에 아주 많아서 토큰 1개</td></tr>
+      <tr><td>오늘 너무 배고파</td><td>'␣너무'(띄어쓰기까지)는 한 토큰. 맨 앞 '오늘'은 앞에 띄어쓰기가 없어, 학습 때 자주 본 '␣오늘'과 달라서 잘게 남음</td></tr>
+      <tr><td>hello 😀</td><td>학습 데이터에서 본 적이 없어 하나도 안 합쳐짐(바이트 10개 그대로). 그래도 에러는 안 남</td></tr></table>`],
+    ["숫자로 남은 칸은 뭐야?", `<p>한글 한 글자는 바이트 3개인데, 그중 일부만 합쳐진 조각은 아직 글자가 아니라서 번호로 보여 줍니다.</p>
+      <p>모델이 글을 만들 때 이런 조각의 일부만 뽑으면 화면에 <code>�</code> 같은 깨진 글자가 나옵니다.</p>`],
+    ["결과: 좋아지기만 했을까?", `<p>아닙니다. 먼저 말 두 개만 알면 됩니다.</p>
+      <ul><li><b>파라미터</b> — 모델이 학습하면서 값을 맞춰 가는 숫자들. 많을수록 모델이 큽니다</li>
+      <li><b>손실</b>(loss) — 모델이 다음 글자를 얼마나 틀리게 예측했는지 나타내는 점수. <b>낮을수록 좋습니다</b>. '검증'은 학습에 안 쓴 글로 시험 봤다는 뜻입니다</li></ul>
+      <table><tr><th></th><th>글자 단위</th><th>BPE 1024</th></tr>
+      <tr><td>모르는 글자 (hello, 😀)</td><td>거부</td><td>답함</td></tr>
+      <tr><td>파라미터 수</td><td>5,410,012</td><td>5,297,152</td></tr>
+      <tr><td>검증 손실 (글자당, 낮을수록 좋음)</td><td>1.6566</td><td>1.7074</td></tr></table>
+      <p>모르는 글자는 없어졌고 모델도 조금 작아졌지만, 손실은 약 3% 나빠졌습니다. 데이터가 작을 때는 BPE 가 늘 이득은 아닙니다.</p>`],
+  ],
+  sum: "배울 때는 '세고 합치기', 쓸 때는 '표대로 합치기만'",
+  code: [["코드 보기 — 글을 토큰으로", "llm-study/llm/bpe.py · encode", [
+    ["def encode(text, merges):", "글과 합치기 표를 받습니다. 표는 {(236, 154): 258, …} 모양의 사전입니다"],
+    ["    ids = to_ids(text)", "먼저 낱말로 자르고 전부 바이트 숫자로 바꿉니다"],
+    ["    for pair, idx in merges.items():", "표를 첫 줄부터 차례로 꺼냅니다. 순서가 중요합니다. 뒤의 줄은 앞에서 만든 번호를 쓰기 때문입니다"],
+    ["        ids = merge(ids, pair, idx)", "그 짝이 있으면 합치고, 없으면 그대로입니다"],
+    ["    return [i for i in ids if i != WALL]", "칸막이를 빼고 돌려줍니다. 이 숫자들이 모델에 들어갑니다"],
+  ]]] },
+];
+
+// ---- 챕터 목록. 내용은 CH[번호] 에 담는다 (9단계는 위, 나머지는 ch-a · ch-b · ch-c.js) ----
+const TITLES = ["전체 지도", "0. 초기 세팅", "1. 설정값", "2. 토이 데이터셋", "3. 글자 토크나이저", "4. 모델", "5. 배치 만들기", "6. 학습", "7. 글 만들기", "8. 진짜 데이터", "9. BPE 토크나이저", "10. 부품 교체 실험", "11. 온도와 마무리"];
+const CH = { 10: bpe.map((s, i) => ({ ...s, ...docs[i] })) };
+
+const codeBlock = ([title, file, lines]) => `<details><summary>${title}</summary><div class="file">${file}</div>${lines.map(([l, why]) => `<div class="line"><code>${esc(l)}</code><span>${why}</span></div>`).join("")}</details>`;
+
+// 주소 끝의 #챕터/섹션 을 보고 화면을 그린다
+function go(hash) {
+  const [c, s] = hash.slice(1).split("/").map(Number);
+  const ci = CH[c] ? c : 0, sections = CH[ci];
+  const si = sections[s] ? s : 0, sec = sections[si];
+  visit++;
+  $("#nav").innerHTML = "<b>내 LLM 다시 보기</b>" + TITLES.map((t, i) => `<a href="#${i}/0"${i === ci ? ' aria-current="page"' : ""}>${t}</a>`).join("");
+  $("#title").textContent = TITLES[ci];
+  $("#tabs").innerHTML = sections.map((x, i) => `<a href="#${ci}/${i}"${i === si ? ' aria-current="page"' : ""}>${x.name}</a>`).join("");
+  $("#actions").innerHTML = "";
+  $("#head").innerHTML = `<h2>${sec.head}</h2><p>${sec.sub}</p>`;
+  $("#detail").innerHTML = `<h3>자세히 알아보기</h3>` +
+    sec.items.map(([t, body]) => `<div class="card"><h4>${t}</h4>${body}</div>`).join("") +
+    `<div class="sum"><b>정리하면</b> — ${sec.sum}</div>` +
+    (sec.code || []).map(codeBlock).join("");
+  sec.show();
+}
+</script>
+<script src="ch-a.js"></script>
+<script src="ch-b.js"></script>
+<script src="ch-c.js"></script>
+<script>
+addEventListener("hashchange", () => { go(location.hash); scrollTo(0, 0); });
+go(location.hash);
+</script>
+</body>
+</html>
