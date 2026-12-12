@@ -30,7 +30,8 @@ const Engine = (() => {
     return cache.get(c);
   });
   const decode = (ids) => fromUtf8.decode(new Uint8Array(ids.flatMap((i) => bytes[i])));
-  const piece = (id) => decode([id]).replace(/\n/g, "↵").replace(/ /g, "␣");
+  // 한글 한 글자의 바이트 일부만 든 조각은 글자로 못 그린다. � 대신 이름을 붙이고, 서로 구별되게 번호를 적는다
+  const piece = (id) => decode([id]).replace(/\n/g, "↵").replace(/ /g, "␣").replace(/\ufffd+/g, `‹글자 일부 ${id}›`);
 
   // ---- 가중치 풀기 (float16 -> float32) ----
   let W = null;
