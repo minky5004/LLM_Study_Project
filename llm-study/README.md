@@ -4,7 +4,7 @@
 
 > 토크나이저부터 학습 루프까지 밑바닥 구현 · 한국어 대화 모델(파라미터 500만) 공부 기록
 
-**[인터랙티브 페이지](https://minky5004.github.io/LLM_Study_Project/llm-study/)** — 내 모델이 브라우저 안에서 직접 계산해 대답 · 눌러서 한 단계씩 · 첫 로딩 약 13MB
+**[인터랙티브 페이지](https://minky5004.github.io/ai-study/llm-study/)** — 내 모델이 브라우저 안에서 직접 계산해 대답 · 눌러서 한 단계씩 · 첫 로딩 약 13MB
 
 GPT-2식 구조에서 출발 · 요즘 LLM 부품 넷(RMSNorm · RoPE · SwiGLU · SDPA) 교체 + weight tying(GPT-2 도 쓰는 방식) 추가 · 한 번에 하나씩 · 매번 시드 3개로 비교. [guppylm](https://github.com/arman-bd/guppylm) 참고
 
@@ -59,7 +59,7 @@ GPT-2식 구조에서 출발 · 요즘 LLM 부품 넷(RMSNorm · RoPE · SwiGLU 
 전제 [uv](https://docs.astral.sh/uv/) · NVIDIA GPU (GPU 없는 PC 는 같은 설치 그대로 CPU 실행)
 
 ```bash
-git clone https://github.com/minky5004/LLM_Study_Project.git && cd LLM_Study_Project/llm-study
+git clone https://github.com/minky5004/ai-study.git && cd ai-study/llm-study
 uv sync
 uv run python data/make_dataset.py   # 대화 데이터 내려받기 → data/train.txt · val.txt
 uv run python -m llm.bpe_vocab       # BPE 합치기 표 → checkpoints/ · 약 14분 · 첫 실행만
