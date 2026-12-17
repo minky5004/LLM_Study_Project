@@ -30,21 +30,26 @@ CH[5] = [
   head: "번호가 들어가면 '다음 조각 점수' 가 나온다",
   sub: "모델에 글을 넣으면, 다음에 올 수 있는 조각 1,024개마다 '이것이 올 것 같다' 는 점수가 나옵니다. 그 사이에 벌어지는 일을 다섯 단계로 봅니다. 여기부터는 11장까지 마친 최종 모델입니다.",
   show() {
-    stage.innerHTML = `<input id="s" value="사용자: 심심해" maxlength="30" aria-label="모델에 넣을 글"><div class="stack">${[
+    stage.innerHTML = `<input id="s" value="심심해" maxlength="30" aria-label="모델에게 할 말"><div class="label">학습 때와 같은 모양 '사용자: (내 말) ↵ 봇:' 으로 감싸서 넣습니다</div><div class="stack">${[
       node("① 글 → 번호", "토크나이저"), node("② 번호 → 숫자 줄", "조각마다 숫자 256개 (임베딩)"), node("③ 블록 × 6층", "앞 조각 참고하기 + 혼자 정리하기"),
       node("④ 숫자 크기 맞추기", "너무 크거나 작지 않게"), node("⑤ 점수 내기", "다음에 올 후보 1,024개마다")].join(down)}</div>`;
-    say("'통과시키기'를 눌러, 글이 모델 안에서 무엇으로 바뀌어 가는지 보세요.");
-    const b = button("통과시키기", async () => {
-      const text = $("#s").value;
-      if (!text) return say("먼저 글을 써 주세요.");
-      const ids = E.encode(text), T = ids.length;
-      const notes = [`글이 번호 ${T}개로 바뀝니다: ${ids.join(", ")}`, `번호 ${T}개가 저마다 숫자 256개짜리 줄로 바뀝니다.\n이 모양을 (${T}, 256) 이라고 씁니다.`, `블록을 여섯 번 지나며 숫자의 값이 바뀝니다.\n줄의 수와 길이는 (${T}, 256) 그대로입니다.`, `숫자가 너무 크거나 작지 않게 맞춥니다. 모양은 (${T}, 256) 그대로입니다.`, `줄마다 후보 1,024개의 점수가 나옵니다. 모양은 (${T}, 1024) 입니다.`];
-      b.disabled = true;
-      if (await light(stage.querySelectorAll(".node"), 1300, (i) => say(notes[i]))) {
-        b.disabled = false;
-        say(notes[4] + "\n다음에 올 조각은 맨 마지막 조각의 자리에서 나온 점수를 보고 정합니다.");
-      }
-    }, true);
+    const lit = (i, text) => { stage.querySelectorAll(".node").forEach((x, j) => x.classList.toggle("on", j === i)); say(text); };
+    let T = 0;
+    stepper([
+      ["① 글 → 번호", () => {
+        const input = $("#s");
+        input.value ||= "심심해";
+        input.disabled = true;
+        const ids = E.encode(promptOf(input.value));
+        T = ids.length;
+        lit(0, `'사용자: ${input.value} ↵ 봇:' 이 조각 ${T}개, 번호 ${T}개가 됩니다.\n${ids.map((id) => `${E.piece(id)}(${id})`).join(" · ")}`);
+      }],
+      ["② 번호 → 숫자 줄", () => lit(1, `번호 ${T}개가 저마다 숫자 256개짜리 줄로 바뀝니다.\n줄 ${T}개 × 256칸, 이 모양을 (${T}, 256) 이라고 씁니다.`)],
+      ["③ 블록 6층 지나기", () => lit(2, `블록을 여섯 번 지나며 숫자의 값이 바뀝니다. 앞의 조각을 참고한 내용이 더해집니다.\n줄의 수와 길이는 (${T}, 256) 그대로입니다.`)],
+      ["④ 숫자 크기 맞추기", () => lit(3, `숫자가 너무 크거나 작지 않게 맞춥니다. 모양은 (${T}, 256) 그대로입니다.`)],
+      ["⑤ 점수 내기", () => lit(4, `줄마다 후보 1,024개의 점수가 나옵니다. 모양은 (${T}, 1024) 입니다.\n다음에 올 조각은 맨 마지막 조각(':')의 자리에서 나온 점수를 보고 정합니다.`)],
+    ]);
+    say("버튼을 누를 때마다 한 단계씩, 글이 모델 안에서 무엇으로 바뀌는지 보여 줍니다.");
   },
   items: [
     ["3장의 글자 1,244종은 어디 갔나", `<p>3장에서는 글자 하나가 토큰 하나였습니다. 나중에 <a href="#10/0">9장</a>에서, 자주 붙어 다니는 것을 한 덩어리로 묶는 방식으로 바꿨습니다. 그렇게 만든 조각이 1,024종입니다. <b>조각 하나에 번호 하나</b>라는 점은 똑같으니, 지금은 "글자 대신 조각" 으로만 알면 충분합니다.</p>
@@ -211,12 +216,13 @@ Q [2, 0] 과 K [0, 1]  →  2×0 + 0×1 = 0   (상관없음)</pre>`],
   show() {
     const row = (n, w, label) => `<div class="node" style="width:${w}%"><b>숫자 ${n}개</b><small>${label}</small></div>`;
     stage.innerHTML = `<div class="stack" style="width:min(100%,560px)">${[row(256, 40, "조각 하나의 메모"), row(682, 100, "넓게 펼쳐 이리저리 조합해 봄"), row(256, 40, "필요한 것만 추려 원래 크기로")].join(down)}</div>`;
-    say("'통과시키기'를 눌러 보세요.");
-    const notes = ["조각 하나의 숫자 256개가 들어옵니다.", "숫자들을 여러 방법으로 곱하고 더해 682개를 만듭니다.\n책상에 재료를 넓게 펼쳐 놓고 이리저리 맞춰 보는 것과 비슷합니다.", "쓸모 있는 것만 추려 다시 256개로 내보냅니다.\n옆 조각의 메모는 한 번도 보지 않았습니다."];
-    const b = button("통과시키기", async () => {
-      b.disabled = true;
-      if (await light(stage.querySelectorAll(".node"), 1200, (i) => say(notes[i]))) b.disabled = false;
-    }, true);
+    const lit = (i, text) => { stage.querySelectorAll(".node").forEach((x, j) => x.classList.toggle("on", j === i)); say(text); };
+    stepper([
+      ["① 숫자 256개 넣기", () => lit(0, "조각 하나의 숫자 256개가 들어옵니다. 이 조각은 앞 단계에서 다른 조각의 내용을 이미 가져왔습니다.")],
+      ["② 682개로 늘리기", () => lit(1, "숫자 256개를 파라미터와 곱하고 더해 682개를 만듭니다.\n책상에 재료를 넓게 펼쳐 놓고 이리저리 맞춰 보는 것과 비슷합니다.")],
+      ["③ 256개로 줄이기", () => lit(2, "쓸모 있는 것만 추려 다시 256개로 내보냅니다.\n그동안 옆 조각의 숫자는 한 번도 보지 않았습니다.")],
+    ]);
+    say("버튼을 누를 때마다 한 단계씩 진행합니다.");
   },
   items: [
     ["회의와 숙제", `<p>attention 은 <b>회의</b>입니다. 서로의 메모를 보고 필요한 것을 가져옵니다.</p><p>FFN 은 회의가 끝나고 <b>각자 자리에서 정리하는 시간</b>입니다. "배" 와 "고파" 를 가져왔으면, 그 둘을 합쳐 "배고픈 이야기" 로 정리하는 일이 여기서 일어난다고 생각하면 됩니다.</p>`],
@@ -512,16 +518,26 @@ CH[7] = [
   show() {
     stage.innerHTML = `<div class="big" id="turn">0바퀴</div><div class="stack">${[
       node("① 문제 묶음 뽑기", "get_batch"), node("② 모델이 풀기", "model(x)"), node("③ 채점하기", "손실 계산"), node("④ 숫자 고치기", "backward → step")].join(down)}</div>`;
-    let turn = 0;
-    const notes = ["학습 프로그램이 글의 아무 위치 32곳에서 토막을 잘라 옵니다.", "모델이 자리마다 다음에 올 조각의 점수를 냅니다.", "학습 프로그램이 정답과 비교해 손실(감점)을 구합니다.", "손실이 줄어드는 쪽으로 모델의 파라미터 500만 개를 조금씩 고칩니다."];
-    const b = button("한 바퀴 돌리기", async () => {
-      b.disabled = true;
-      if (!(await light(stage.querySelectorAll(".node"), 900, (i) => say(notes[i])))) return;
-      $("#turn").textContent = `${++turn}바퀴`;
-      b.disabled = false;
-      say("한 바퀴 끝. 실제 학습은 이것을 5,000바퀴 돌립니다. 바퀴마다 다른 토막을 풉니다.");
+    const steps = [
+      ["① 문제 묶음 뽑기", "학습 프로그램이 글의 아무 위치 32곳에서 128조각짜리 토막을 잘라 옵니다. 문제 4,096개입니다."],
+      ["② 모델이 풀기", "모델이 자리마다 다음에 올 조각의 점수를 냅니다."],
+      ["③ 채점하기", "학습 프로그램이 정답과 비교해 손실(감점)을 구합니다."],
+      ["④ 파라미터 고치기", "손실이 줄어드는 쪽으로 모델의 파라미터 500만 개를 조금씩 고칩니다."],
+    ];
+    let turn = 0, i = 0;
+    const b = button(steps[0][0], () => {
+      stage.querySelectorAll(".node").forEach((x, j) => x.classList.toggle("on", j === i));
+      let text = steps[i][1];
+      if (++i === steps.length) {
+        i = 0;
+        $("#turn").textContent = `${++turn}바퀴`;
+        text += `\n${turn}바퀴 끝. 실제 학습은 이것을 5,000바퀴 돌립니다. 바퀴마다 다른 토막을 풉니다.`;
+      }
+      say(text);
+      b.textContent = turn && i === 0 ? `다음 바퀴: ${steps[0][0]}` : steps[i][0];
     }, true);
-    say("'한 바퀴 돌리기'를 눌러 보세요.");
+    button("처음부터", () => go(location.hash));
+    say("버튼을 누를 때마다 한 단계씩 진행합니다.");
   },
   items: [
     ["시험공부와 똑같다", `<p>문제를 풀고 → 채점하고 → 틀린 만큼 푸는 방법을 고칩니다. 모델에게 푸는 방법은 파라미터 500만 개입니다. 문제집 한 권을 놓고, 매번 아무 쪽이나 펴서 5,000번 하는 셈입니다.</p>`],
@@ -541,20 +557,24 @@ CH[7] = [
       { name: "검증용 (처음 보는 글)", color: "#dd5b00", points: h.map((d) => [d.step, d.val]) },
     ];
     stage.innerHTML = `<div id="g">${chart(series, 0)}</div>`;
-    const b = button("학습 과정 재생", async () => {
-      const my = visit;
-      b.disabled = true;
-      for (const d of h) {
-        $("#g").innerHTML = chart(series, d.step);
-        say(`${fmt(d.step)}번 고친 뒤의 시험 · 손실은 학습용 ${d.train.toFixed(2)}, 검증용 ${d.val.toFixed(2)}`);
-        await sleep(220);
-        if (my !== visit) return;
-      }
-      b.disabled = false;
-      const best = h.reduce((a, d) => (d.val < a.val ? d : a));
-      say(`처음 보는 글의 시험을 가장 잘 본 때는 ${fmt(best.step)}번 고쳤을 때(손실 ${best.val.toFixed(2)})였습니다.\n그때의 모델을 저장해 두었고, 이 페이지에서 쓰는 모델이 그것입니다.`);
-    }, true);
-    say("'학습 과정 재생'을 눌러 보세요.");
+    const best = h.reduce((a, d, k) => (d.val < h[a].val ? k : a), 0);
+    let i = 0;
+    const draw = () => {
+      const d = h[i];
+      $("#g").innerHTML = chart(series, d.step);
+      let text = `${fmt(d.step)}번 고친 뒤의 시험 · 손실은 공부한 글 ${d.train.toFixed(2)}, 처음 보는 글 ${d.val.toFixed(2)}`;
+      if (i === 0) text += "\n아직 아무것도 배우지 않아 두 시험 모두 거의 찍는 수준입니다.";
+      else if (i < best) text += "\n두 선이 같이 내려갑니다. 모델이 배우는 중입니다.";
+      else if (i === best) text += "\n처음 보는 글의 시험을 가장 잘 본 때입니다. 이때의 모델을 저장했고, 이 페이지가 쓰는 모델이 그것입니다.";
+      else text += "\n공부한 글은 계속 잘 보는데 처음 보는 글은 다시 못 봅니다. 교재를 외우기 시작했습니다.";
+      say(text);
+      next.disabled = all.disabled = i === h.length - 1;
+      next.textContent = i < h.length - 1 ? `${fmt(h[i + 1].step)}번까지 고치기` : "끝";
+    };
+    const next = button("", () => { i++; draw(); }, true);
+    const all = button("끝까지", () => { i = h.length - 1; draw(); });
+    button("처음부터", () => { i = 0; draw(); });
+    draw();
   },
   items: [
     ["선이 두 개인 이유", `<p>문제집에서 이미 푼 문제를 다시 내면 잘 푸는 게 당연합니다. 그래서 학습에 <b>한 번도 쓰지 않은 글</b>(검증용)로도 시험을 봅니다. 진짜 실력은 처음 보는 글로 본 시험에서 드러납니다.</p>
